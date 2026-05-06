@@ -3,6 +3,9 @@ package com.sallak.app.data.background
 import com.sallak.app.domain.background.BackgroundUpload
 import com.sallak.app.domain.background.BackgroundUploader
 import com.sallak.app.domain.background.UploadMeta
+import com.sallak.app.domain.background.UploadQueueItem
+import com.sallak.app.domain.background.UploadQueueMonitor
+import com.sallak.app.domain.background.UploadStatus
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
@@ -10,9 +13,14 @@ import io.github.vinceglb.filekit.sink
 import io.github.vinceglb.filekit.source
 import io.github.vinceglb.filekit.withScopedAccess
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.io.Buffer
 import kotlinx.io.RawSink
 import kotlinx.io.RawSource
+import kotlinx.io.readString
 import kotlinx.io.writeString
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSError
@@ -32,6 +40,13 @@ import platform.Foundation.NSURLSessionTaskDelegateProtocol
 import platform.Foundation.NSUserDomainMask
 import platform.Foundation.setHTTPMethod
 import platform.Foundation.setValue
+import platform.Foundation.uploadTaskWithRequest
+import platform.UserNotifications.UNAuthorizationOptionAlert
+import platform.UserNotifications.UNAuthorizationOptionSound
+import platform.UserNotifications.UNMutableNotificationContent
+import platform.UserNotifications.UNNotificationRequest
+import platform.UserNotifications.UNTimeIntervalNotificationTrigger
+import platform.UserNotifications.UNUserNotificationCenter
 import platform.darwin.NSObject
 import kotlin.random.Random
 
@@ -58,6 +73,18 @@ internal class IosBackgroundUploader : BackgroundUploader {
             albumId = metadata.albumId,
             boundary = boundary
         )
+        writeUploadMetadata(uploadId, fileName)
+        IosUploadQueue.upsert(
+            UploadQueueItem(
+                id = uploadId,
+                fileName = fileName,
+                status = UploadStatus.QUEUED,
+                progress = 0,
+                uploadedBytes = 0L,
+                totalBytes = 0L
+            )
+        )
+        IosUploadNotifications.requestAuthorization()
 
         val request = NSMutableURLRequest.requestWithURL(
             URL = NSURL(string = metadata.uploadUrl)
@@ -76,6 +103,7 @@ internal class IosBackgroundUploader : BackgroundUploader {
         )
         task.taskDescription = uploadId
         task.resume()
+        IosUploadQueue.updateStatus(uploadId, UploadStatus.UPLOADING)
 
         return BackgroundUpload(uploadId, fileName)
     }
@@ -137,6 +165,62 @@ internal class IosBackgroundUploader : BackgroundUploader {
         "${Random.nextLong().toString(16)}-${Random.nextLong().toString(16)}"
 }
 
+internal object IosUploadQueue : UploadQueueMonitor {
+    private val _uploads = MutableStateFlow<List<UploadQueueItem>>(emptyList())
+
+    override val uploads: StateFlow<List<UploadQueueItem>> = _uploads.asStateFlow()
+
+    override suspend fun refresh() = Unit
+
+    override fun cancelUpload(id: String) {
+        IosBackgroundUploadSession.cancelUpload(id)
+        updateStatus(id, UploadStatus.CANCELED)
+        deleteUploadDirectory(id)
+    }
+
+    fun upsert(item: UploadQueueItem) {
+        _uploads.update { current ->
+            listOf(item) + current.filterNot { it.id == item.id }
+        }
+    }
+
+    fun updateStatus(id: String, status: UploadStatus, error: String? = null) {
+        _uploads.update { current ->
+            current.map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        status = status,
+                        progress = if (status == UploadStatus.COMPLETED) 100 else item.progress,
+                        error = error
+                    )
+                } else {
+                    item
+                }
+            }
+        }
+    }
+
+    fun updateProgress(id: String, uploadedBytes: Long, totalBytes: Long) {
+        val fileName = readUploadFileName(id) ?: "Upload"
+        val progress = if (totalBytes > 0) {
+            ((uploadedBytes * 100) / totalBytes).toInt()
+        } else {
+            0
+        }
+
+        upsert(
+            UploadQueueItem(
+                id = id,
+                fileName = fileName,
+                status = UploadStatus.UPLOADING,
+                progress = progress.coerceIn(0, 100),
+                uploadedBytes = uploadedBytes,
+                totalBytes = totalBytes
+            )
+        )
+    }
+}
+
 object IosBackgroundUploadBridge {
     fun handleEventsForBackgroundURLSession(
         identifier: String, completionHandler: () -> Unit
@@ -170,6 +254,16 @@ private object IosBackgroundUploadSession {
             completionHandler()
         }
     }
+
+    fun cancelUpload(id: String) {
+        session.getAllTasksWithCompletionHandler { tasks ->
+            tasks
+                .orEmpty()
+                .filterIsInstance<NSURLSessionTask>()
+                .filter { it.taskDescription == id }
+                .forEach { it.cancel() }
+        }
+    }
 }
 
 private class IosBackgroundUploadDelegate : NSObject(), NSURLSessionDelegateProtocol,
@@ -184,7 +278,13 @@ private class IosBackgroundUploadDelegate : NSObject(), NSURLSessionDelegateProt
         totalBytesSent: Long,
         totalBytesExpectedToSend: Long
     ) {
-        // Progress is delivered by iOS even while the app is backgrounded.
+        task.taskDescription?.let { id ->
+            IosUploadQueue.updateProgress(
+                id = id,
+                uploadedBytes = totalBytesSent,
+                totalBytes = totalBytesExpectedToSend
+            )
+        }
     }
 
     override fun URLSession(
@@ -193,8 +293,29 @@ private class IosBackgroundUploadDelegate : NSObject(), NSURLSessionDelegateProt
         val response = task.response as? NSHTTPURLResponse
         val statusCode = response?.statusCode?.toInt()
         val succeeded = didCompleteWithError == null && statusCode in 200..299
+        val uploadId = task.taskDescription
+        val fileName = uploadId?.let(::readUploadFileName) ?: "Upload"
+
         if (succeeded) {
-            task.taskDescription?.let(::deleteUploadDirectory)
+            uploadId?.let {
+                IosUploadQueue.updateStatus(it, UploadStatus.COMPLETED)
+                deleteUploadDirectory(it)
+            }
+            IosUploadNotifications.show(
+                title = "Upload complete",
+                body = fileName
+            )
+        } else {
+            val message = didCompleteWithError?.localizedDescription
+                ?: statusCode?.let { "Upload failed ($it)" }
+                ?: "Upload failed"
+            uploadId?.let {
+                IosUploadQueue.updateStatus(it, UploadStatus.FAILED, message)
+            }
+            IosUploadNotifications.show(
+                title = "Upload failed",
+                body = fileName
+            )
         }
     }
 
@@ -218,6 +339,22 @@ private fun RawSource.copyTo(sink: RawSink) {
         sink.write(buffer, read)
     }
 }
+
+private fun writeUploadMetadata(uploadId: String, fileName: String) {
+    PlatformFile("${backgroundUploadsDirectory()}/$uploadId/metadata.txt")
+        .sink()
+        .use { sink -> sink.writeUtf8(fileName) }
+}
+
+private fun readUploadFileName(uploadId: String): String? =
+    runCatching {
+        val source = PlatformFile("${backgroundUploadsDirectory()}/$uploadId/metadata.txt").source()
+        source.use {
+            val buffer = Buffer()
+            val read = it.readAtMostTo(buffer, 4_096)
+            if (read == -1L) null else buffer.readString()
+        }
+    }.getOrNull()
 
 @OptIn(ExperimentalForeignApi::class)
 private fun deleteUploadDirectory(uploadId: String) {
@@ -253,5 +390,39 @@ private fun backgroundUploadsDirectory(): String {
 
 private fun backgroundUploadFileAttributes(): Map<Any?, *> =
     mapOf(NSFileProtectionKey to NSFileProtectionCompleteUntilFirstUserAuthentication)
+
+private object IosUploadNotifications {
+    private var didRequestAuthorization = false
+
+    fun requestAuthorization() {
+        if (didRequestAuthorization) return
+        didRequestAuthorization = true
+
+        UNUserNotificationCenter.currentNotificationCenter()
+            .requestAuthorizationWithOptions(
+                options = UNAuthorizationOptionAlert or UNAuthorizationOptionSound,
+                completionHandler = { _, _ -> }
+            )
+    }
+
+    fun show(title: String, body: String) {
+        val content = UNMutableNotificationContent().apply {
+            setValue(title, forKey = "title")
+            setValue(body, forKey = "body")
+        }
+        val trigger = UNTimeIntervalNotificationTrigger.triggerWithTimeInterval(
+            timeInterval = 1.0,
+            repeats = false
+        )
+        val request = UNNotificationRequest.requestWithIdentifier(
+            identifier = "upload-${Random.nextLong()}",
+            content = content,
+            trigger = trigger
+        )
+
+        UNUserNotificationCenter.currentNotificationCenter()
+            .addNotificationRequest(request, withCompletionHandler = null)
+    }
+}
 
 private const val COPY_BUFFER_SIZE_BYTES = 8_192L

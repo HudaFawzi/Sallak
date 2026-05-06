@@ -2,6 +2,7 @@ package com.sallak.app.ui.screens.drawer.uploadSettings
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.sallak.app.domain.background.UploadQueueMonitor
 import com.sallak.app.domain.usecase.drawer.GetAutoTransferSettingsUseCase
 import com.sallak.app.domain.usecase.drawer.UpdateAutoTransferSettingsUseCase
 import com.sallak.app.utils.UploadOption
@@ -13,14 +14,24 @@ import kotlinx.coroutines.launch
 
 class AutoTransferViewModel(
     private val getSettingsUseCase: GetAutoTransferSettingsUseCase,
-    private val updateSettingsUseCase: UpdateAutoTransferSettingsUseCase
+    private val updateSettingsUseCase: UpdateAutoTransferSettingsUseCase,
+    private val uploadQueueMonitor: UploadQueueMonitor
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AutoTransferUiState())
     val uiState: StateFlow<AutoTransferUiState> = _uiState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            uploadQueueMonitor.uploads.collect { uploads ->
+                _uiState.update { it.copy(uploads = uploads) }
+            }
+        }
+    }
+
     fun loadSettings() {
         viewModelScope.launch {
+            uploadQueueMonitor.refresh()
 
             _uiState.update { it.copy(isLoading = true) }
 
@@ -54,5 +65,9 @@ class AutoTransferViewModel(
         viewModelScope.launch {
             updateSettingsUseCase(updated)
         }
+    }
+
+    fun cancelUpload(id: String) {
+        uploadQueueMonitor.cancelUpload(id)
     }
 }

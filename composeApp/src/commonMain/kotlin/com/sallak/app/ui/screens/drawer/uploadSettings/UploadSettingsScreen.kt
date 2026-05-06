@@ -3,13 +3,17 @@ package com.sallak.app.ui.screens.drawer.uploadSettings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -18,8 +22,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +42,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.sallak.app.domain.background.UploadQueueItem
+import com.sallak.app.domain.background.UploadStatus
 import com.sallak.app.ui.screens.home.SettingItem
 import com.sallak.app.utils.UploadOption
 import org.jetbrains.compose.resources.painterResource
@@ -79,6 +87,7 @@ fun AutoUploadDownloadScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF1C1C1E))
+                .verticalScroll(rememberScrollState())
         ) {
 
             Box(
@@ -106,6 +115,11 @@ fun AutoUploadDownloadScreen(
                     )
                 }
             }
+
+            UploadQueueSection(
+                uploads = state.uploads,
+                onCancel = viewModel::cancelUpload
+            )
 
             items.forEachIndexed { index, item ->
                 SettingRow(
@@ -143,6 +157,138 @@ fun AutoUploadDownloadScreen(
             }
         }
     }
+}
+
+@Composable
+private fun UploadQueueSection(
+    uploads: List<UploadQueueItem>,
+    onCancel: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = "Background uploads",
+            color = Color.White,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+
+        if (uploads.isEmpty()) {
+            Text(
+                text = "No uploads running",
+                color = Color.Gray,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF2C2C2E))
+                    .padding(16.dp)
+            )
+            return
+        }
+
+        uploads.take(10).forEach { upload ->
+            UploadQueueRow(
+                upload = upload,
+                onCancel = onCancel
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun UploadQueueRow(
+    upload: UploadQueueItem,
+    onCancel: (String) -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(Color(0xFF2C2C2E))
+            .padding(14.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = upload.fileName,
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = upload.status.label,
+                    color = upload.status.color,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            if (upload.isActive) {
+                TextButton(onClick = { onCancel(upload.id) }) {
+                    Text("Cancel")
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        LinearProgressIndicator(
+            progress = { upload.progress / 100f },
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = "${upload.progress}%  ${formatBytes(upload.uploadedBytes)} / ${formatBytes(upload.totalBytes)}",
+            color = Color.Gray,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 6.dp)
+        )
+
+        upload.error?.let { error ->
+            Text(
+                text = error,
+                color = Color(0xFFFF6B6B),
+                fontSize = 12.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+private val UploadStatus.label: String
+    get() = when (this) {
+        UploadStatus.QUEUED -> "Queued"
+        UploadStatus.UPLOADING -> "Uploading"
+        UploadStatus.RETRYING -> "Retrying"
+        UploadStatus.COMPLETED -> "Completed"
+        UploadStatus.FAILED -> "Failed"
+        UploadStatus.CANCELED -> "Canceled"
+    }
+
+private val UploadStatus.color: Color
+    get() = when (this) {
+        UploadStatus.QUEUED -> Color(0xFFFFC857)
+        UploadStatus.UPLOADING -> Color(0xFF4DA3FF)
+        UploadStatus.RETRYING -> Color(0xFFFFC857)
+        UploadStatus.COMPLETED -> Color(0xFF5AD67D)
+        UploadStatus.FAILED -> Color(0xFFFF6B6B)
+        UploadStatus.CANCELED -> Color.Gray
+    }
+
+private fun formatBytes(bytes: Long): String {
+    if (bytes <= 0L) return "0 B"
+    val kb = bytes / 1024.0
+    if (kb < 1024) return "${kb.toInt()} KB"
+    val mb = kb / 1024.0
+    if (mb < 1024) return "${(mb * 10).toInt() / 10.0} MB"
+    val gb = mb / 1024.0
+    return "${(gb * 10).toInt() / 10.0} GB"
 }
 
 @Composable

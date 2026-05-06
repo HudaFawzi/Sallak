@@ -73,7 +73,8 @@ internal class AndroidBackgroundUploader(
             StagedUploadFile(
                 path = destination.absolutePath,
                 fileName = safeName,
-                mimeType = file.mimeType()?.toString() ?: "application/octet-stream"
+                mimeType = file.mimeType()?.toString() ?: "application/octet-stream",
+                totalBytes = destination.length()
             )
         }
 
@@ -85,14 +86,20 @@ internal class AndroidBackgroundUploader(
                 Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
             ).setBackoffCriteria(
                 BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS
-            ).addTag(UploadWorker.TAG).build()
+            )
+            .addTag(UploadWorker.TAG)
+            .addTag(UploadWorker.TAG_FILE_NAME_PREFIX + stagedFile.fileName.take(80))
+            .addTag(UploadWorker.TAG_TOTAL_BYTES_PREFIX + stagedFile.totalBytes)
+            .build()
 
     private fun StagedUploadFile.toWorkData(metadata: UploadMeta): Data =
         Data.Builder().putString(UploadWorker.KEY_FILE_PATH, path)
             .putString(UploadWorker.KEY_FILE_NAME, fileName)
             .putString(UploadWorker.KEY_MIME_TYPE, mimeType)
             .putString(UploadWorker.KEY_ALBUM_ID, metadata.albumId)
-            .putString(UploadWorker.KEY_UPLOAD_URL, metadata.uploadUrl).apply {
+            .putString(UploadWorker.KEY_UPLOAD_URL, metadata.uploadUrl)
+            .putLong(UploadWorker.KEY_TOTAL_BYTES, totalBytes)
+            .apply {
                 if (!metadata.accessToken.isNullOrBlank()) {
                     putString(UploadWorker.KEY_ACCESS_TOKEN, metadata.accessToken)
                 }
@@ -102,6 +109,9 @@ internal class AndroidBackgroundUploader(
         replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "upload.bin" }
 
     private data class StagedUploadFile(
-        val path: String, val fileName: String, val mimeType: String
+        val path: String,
+        val fileName: String,
+        val mimeType: String,
+        val totalBytes: Long
     )
 }
