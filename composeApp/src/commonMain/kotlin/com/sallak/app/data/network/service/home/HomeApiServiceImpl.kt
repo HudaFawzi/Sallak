@@ -1,5 +1,6 @@
 package com.sallak.app.data.network.service.home
 
+import com.sallak.app.data.network.config.NetworkConfig
 import com.sallak.app.data.network.dto.ApiResponse
 import com.sallak.app.data.network.dto.drawer.AutoTransferSettingsResponseDto
 import com.sallak.app.data.network.dto.drawer.UpdateAutoTransferSettingsRequestDto
@@ -26,13 +27,13 @@ import com.sallak.app.data.network.dto.home.RestoreFilesResponseDto
 import com.sallak.app.data.network.dto.home.SectionsAlbumsListDto
 import com.sallak.app.data.network.dto.home.ShareRequestDto
 import com.sallak.app.data.network.dto.unwrapOrThrow
-import com.sallak.app.utils.toReadableSize
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.mimeType
 import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.readBytes
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.delete
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
@@ -125,24 +126,27 @@ internal class HomeApiServiceImpl(private val httpClient: HttpClient) : HomeApiS
         val multipart = MultiPartFormDataContent(
             formData {
                 append("folder_id", albumId)
-                files.forEachIndexed { index, file ->
+                files.forEach { file ->
                     val bytes = file.readBytes()
-                    println("File: ${file.name} — Size: ${bytes.size.toLong().toReadableSize()}")
-
                     append(
-                        key = "files", value = file.readBytes(), headers = Headers.build {
+                        key = "files", value = bytes, headers = Headers.build {
                             append(
                                 HttpHeaders.ContentType,
                                 file.mimeType()?.toString() ?: "application/octet-stream",
                             )
                             append(
-                                HttpHeaders.ContentDisposition, "filename=${file.name}"
+                                HttpHeaders.ContentDisposition,
+                                "filename=\"${file.name.toMultipartFileName()}\""
                             )
                         })
                 }
             })
 
         return httpClient.post("api/files/upload/direct/batch") {
+            timeout {
+                requestTimeoutMillis = NetworkConfig.UPLOAD_REQUEST_TIMEOUT_MS
+                socketTimeoutMillis = NetworkConfig.UPLOAD_SOCKET_TIMEOUT_MS
+            }
             setBody(multipart)
         }.body<ApiResponse<BatchFileResponseDto>>().unwrapOrThrow()
     }
@@ -255,4 +259,8 @@ internal class HomeApiServiceImpl(private val httpClient: HttpClient) : HomeApiS
             setBody(request)
         }.body<ApiResponse<Unit>>().unwrapOrThrow()
     }
+
+    private fun String.toMultipartFileName(): String =
+        replace("\\", "\\\\")
+            .replace("\"", "\\\"")
 }

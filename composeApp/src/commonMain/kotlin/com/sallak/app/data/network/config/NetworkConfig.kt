@@ -5,4 +5,6 @@ internal object NetworkConfig {
     const val CONNECT_TIMEOUT_MS = 30_000L
     const val REQUEST_TIMEOUT_MS = 30_000L
     const val SOCKET_TIMEOUT_MS = 30_000L
+    const val UPLOAD_REQUEST_TIMEOUT_MS = 300_000L
+    const val UPLOAD_SOCKET_TIMEOUT_MS = 300_000L
 }

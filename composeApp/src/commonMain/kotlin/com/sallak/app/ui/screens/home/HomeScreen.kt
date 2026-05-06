@@ -34,7 +34,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -65,8 +64,8 @@ import org.koin.compose.viewmodel.koinViewModel
 import sallak.composeapp.generated.resources.Res
 import sallak.composeapp.generated.resources.hidden
 import sallak.composeapp.generated.resources.ic_btn_search
-import sallak.composeapp.generated.resources.ic_filter
 import sallak.composeapp.generated.resources.ic_drawer
+import sallak.composeapp.generated.resources.ic_filter
 import sallak.composeapp.generated.resources.my_albums
 import sallak.composeapp.generated.resources.my_files
 
@@ -147,7 +146,7 @@ fun HomeScreen(
                 val files = FileKit.openFilePicker(
                     type = FileKitType.ImageAndVideo, mode = FileKitMode.Multiple()
                 )
-                files?.let { files ->
+                if (!files.isNullOrEmpty()) {
                     viewModel.uploadFile(files = files)
                 }
             }
@@ -474,12 +473,12 @@ fun HomeScreenPreview() {
         Surface {
             HomeScreenContent(
                 state = HomeUiState(
-                    userName = "Hashim Naji",
-                    userPhone = "+968 98833471",
-                    usedStorageGb = 134.56f,
-                    totalStorageGb = 2048f,
-                    planName = "Medium Plan",
-                ),
+                userName = "Hashim Naji",
+                userPhone = "+968 98833471",
+                usedStorageGb = 134.56f,
+                totalStorageGb = 2048f,
+                planName = "Medium Plan",
+            ),
                 getSectionsList = {},
                 onOpenDrawer = {},
                 onCloseDrawer = {},
@@ -509,13 +508,13 @@ fun HomeScreenDrawerOpenPreview() {
         Surface {
             HomeScreenContent(
                 state = HomeUiState(
-                    userName = "Hashim Naji",
-                    userPhone = "+968 98833471",
-                    usedStorageGb = 134.56f,
-                    totalStorageGb = 2048f,
-                    planName = "Medium Plan",
-                    isDrawerOpen = true,
-                ),
+                userName = "Hashim Naji",
+                userPhone = "+968 98833471",
+                usedStorageGb = 134.56f,
+                totalStorageGb = 2048f,
+                planName = "Medium Plan",
+                isDrawerOpen = true,
+            ),
                 getSectionsList = {},
                 onOpenDrawer = {},
                 onCloseDrawer = {},

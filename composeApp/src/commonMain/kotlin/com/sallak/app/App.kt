@@ -7,7 +7,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.decodeToImageBitmap
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -36,13 +35,10 @@ import com.sallak.app.utils.PermissionStatus
 import com.sallak.app.utils.PermissionType
 import com.sallak.app.utils.createPermissionsManager
 import io.github.vinceglb.filekit.FileKit
+import io.github.vinceglb.filekit.dialogs.FileKitMode
 import io.github.vinceglb.filekit.dialogs.FileKitType
-import io.github.vinceglb.filekit.dialogs.compose.util.toImageBitmap
 import io.github.vinceglb.filekit.dialogs.openFilePicker
-import io.github.vinceglb.filekit.readBytes
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import org.koin.compose.viewmodel.koinViewModel
 
@@ -99,7 +95,6 @@ fun App() {
 
     val viewModel: HomeViewModel = koinViewModel()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val coroutineScope = rememberCoroutineScope()
 
     val permissionsManager = createPermissionsManager(object : PermissionCallback {
         override fun onPermissionStatus(
@@ -158,6 +153,20 @@ fun App() {
 //        }
 //    }
     val scope = rememberCoroutineScope()
+
+    fun pickAndUploadFiles() {
+        scope.launch {
+            val files = FileKit.openFilePicker(
+                type = FileKitType.ImageAndVideo,
+                mode = FileKitMode.Multiple()
+            )
+
+            if (!files.isNullOrEmpty()) {
+                viewModel.uploadFile(files)
+            }
+        }
+    }
+
 //    if (state.launchGallery) {
 ////        if (permissionsManager.isPermissionGranted(PermissionType.GALLERY)) {
 //////            galleryManager.launch()
@@ -309,8 +318,8 @@ fun App() {
                                         popUpTo(0) { inclusive = true }
                                     }
                                 },
-                                launchGallery = { viewModel.setOnLaunchGallery(true) },
-                                launchCamera = { viewModel.setOnLaunchCamera(true) },
+                                launchGallery = { pickAndUploadFiles() },
+                                launchCamera = { pickAndUploadFiles() },
                                 modifier = Modifier.fillMaxSize(),
                                 viewModel = viewModel,
                                 onPreviewImage = { id, name, albumId, albumName, albumDate ->
@@ -367,10 +376,10 @@ fun App() {
                                 onUploadSelectedImage = viewModel::onLibraryUploadClick,
                                 clearSelectedImage = viewModel::clearSelectedImage,
                                 setOnLaunchSetting = viewModel::setOnLaunchSetting,
-                                setImageSourceOptionDialog = viewModel::setImageSourceOptionDialog,
+                                setImageSourceOptionDialog = { pickAndUploadFiles() },
                                 setPermissionRationalDialog = viewModel::setPermissionRationalDialog,
-                                launchGallery = { viewModel.setOnLaunchGallery(true) },
-                                launchCamera = { viewModel.setOnLaunchCamera(true) },
+                                launchGallery = ::pickAndUploadFiles,
+                                launchCamera = ::pickAndUploadFiles,
                                 onPreviewImage = { id, name, albumId, albumName, albumDate ->
                                     navController.navigate(
                                         ImagePreviewDestination(

@@ -1,22 +1,21 @@
 package com.sallak.app.ui.screens.home
 
-import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.sallak.app.data.local.preferences.AppPreferencesDataSource
 import com.sallak.app.domain.model.home.FileModel
 import com.sallak.app.domain.model.home.LibraryAction
+import com.sallak.app.domain.usecase.auth.LogoutUseCase
 import com.sallak.app.domain.usecase.home.AllSectionsAlbumsUseCase
 import com.sallak.app.domain.usecase.home.CreateAlbumUseCase
 import com.sallak.app.domain.usecase.home.CreateSectionUseCase
 import com.sallak.app.domain.usecase.home.DeleteAlbumUseCase
-import com.sallak.app.domain.usecase.home.DeleteSectionUseCase
-import com.sallak.app.domain.usecase.home.ProfileUseCase
-import com.sallak.app.domain.usecase.auth.LogoutUseCase
 import com.sallak.app.domain.usecase.home.DeleteFilesUseCase
+import com.sallak.app.domain.usecase.home.DeleteSectionUseCase
 import com.sallak.app.domain.usecase.home.GetFilesUseCase
 import com.sallak.app.domain.usecase.home.GetLibraryUseCase
 import com.sallak.app.domain.usecase.home.GetTrashFilesUseCase
+import com.sallak.app.domain.usecase.home.ProfileUseCase
 import com.sallak.app.domain.usecase.home.RenameAlbumUseCase
 import com.sallak.app.domain.usecase.home.RenameSectionUseCase
 import com.sallak.app.domain.usecase.home.RestoreFilesUseCase
@@ -27,7 +26,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlin.collections.plus
 
 class HomeViewModel(
     private val profileUseCase: ProfileUseCase,
@@ -155,8 +153,7 @@ class HomeViewModel(
             }.onFailure {
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        hasLoadedOnce = true
+                        isLoading = false, hasLoadedOnce = true
                     )
                 }
             }
@@ -233,8 +230,7 @@ class HomeViewModel(
     }
 
     fun getLibraryListById(
-        albumId: String? = null,
-        sectionId: String? = null
+        albumId: String? = null, sectionId: String? = null
     ): List<FileModel> {
 
         val list = _uiState.value.libraryFilesList
@@ -337,8 +333,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Logout failed"
+                        isLoading = false, error = error.message ?: "Logout failed"
                     )
                 }
             }
@@ -360,8 +355,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Logout failed"
+                        isLoading = false, error = error.message ?: "Logout failed"
                     )
                 }
             }
@@ -376,9 +370,7 @@ class HomeViewModel(
             _uiState.update { it.copy(isLoading = true, error = null) }
 
             createAlbumUseCase(
-                name = name,
-                description = "",
-                parentId = id
+                name = name, description = "", parentId = id
             ).onSuccess {
 
                 _uiState.update { it.copy(isLoading = false) }
@@ -387,8 +379,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Logout failed"
+                        isLoading = false, error = error.message ?: "Logout failed"
                     )
                 }
             }
@@ -406,16 +397,14 @@ class HomeViewModel(
 
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        sections = data.sections
+                        isLoading = false, sections = data.sections
                     )
                 }
 
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Logout failed"
+                        isLoading = false, error = error.message ?: "Logout failed"
                     )
                 }
             }
@@ -437,8 +426,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "deleting album failed"
+                        isLoading = false, error = error.message ?: "deleting album failed"
                     )
                 }
             }
@@ -458,8 +446,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "deleting album failed"
+                        isLoading = false, error = error.message ?: "deleting album failed"
                     )
                 }
             }
@@ -482,8 +469,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "deleting album failed"
+                        isLoading = false, error = error.message ?: "deleting album failed"
                     )
                 }
             }
@@ -504,8 +490,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "deleting section failed"
+                        isLoading = false, error = error.message ?: "deleting section failed"
                     )
                 }
             }
@@ -515,7 +500,7 @@ class HomeViewModel(
     // ── upload file action ─────────────────────────────────────────────────────────
 
     fun onLibraryUploadClick() {
-        val file = selectedFile ?: return
+        selectedFile ?: return
 
 //        uploadFile(
 //            platformFile = file,
@@ -527,10 +512,8 @@ class HomeViewModel(
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isUploading = true,
-                    uploadProgress = 0f,   // optional now
-                    uploadedBytes = 0L,
-                    totalBytes = 0L
+                    isUploading = true, uploadProgress = 0f,   // optional now
+                    uploadedBytes = 0L, totalBytes = 0L
                 )
             }
 
@@ -543,29 +526,36 @@ class HomeViewModel(
                 it.copy(isUploading = false)
             }
 
-            result.onSuccess { file ->
+            result.onSuccess { batch ->
+                val uploadedFiles = batch.items.map { it.file }
+
                 _uiState.update {
                     it.copy(
                         isLoading = false,
                         error = null,
-                        imageBitmap = null
+                        imageBitmap = null,
+                        libraryFilesList = it.libraryFilesList.prependWithoutDuplicates(
+                            uploadedFiles
+                        ),
+                        filesList = it.filesList.prependWithoutDuplicates(uploadedFiles),
+                        recentFiles = it.recentFiles.prependWithoutDuplicates(uploadedFiles)
                     )
                 }
-                updateLibrary(
-                    LibraryAction.Add(
-                        file.items.map { it.file }
-                    )
-                )
 
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        error = error.message,
-                        imageBitmap = null
+                        error = error.message, imageBitmap = null
                     )
                 }
             }
         }
+    }
+
+    private fun List<FileModel>.prependWithoutDuplicates(files: List<FileModel>): List<FileModel> {
+        if (files.isEmpty()) return this
+        val uploadedIds = files.mapTo(mutableSetOf()) { it.id }
+        return files + filterNot { it.id in uploadedIds }
     }
 
     // =========================
@@ -630,8 +620,7 @@ class HomeViewModel(
     fun onLongPress(id: String) {
         _uiState.update {
             it.copy(
-                isSelectionMode = true,
-                selectedIds = it.selectedIds + id
+                isSelectionMode = true, selectedIds = it.selectedIds + id
             )
         }
     }
@@ -751,8 +740,7 @@ class HomeViewModel(
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
-                        error = error.message ?: "Logout failed"
+                        isLoading = false, error = error.message ?: "Logout failed"
                     )
                 }
             }
