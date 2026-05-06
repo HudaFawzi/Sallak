@@ -12,6 +12,7 @@ import com.sallak.app.domain.usecase.home.CreateSectionUseCase
 import com.sallak.app.domain.usecase.home.DeleteAlbumUseCase
 import com.sallak.app.domain.usecase.home.DeleteFilesUseCase
 import com.sallak.app.domain.usecase.home.DeleteSectionUseCase
+import com.sallak.app.domain.usecase.home.EnqueueBackgroundUploadUseCase
 import com.sallak.app.domain.usecase.home.GetFilesUseCase
 import com.sallak.app.domain.usecase.home.GetLibraryUseCase
 import com.sallak.app.domain.usecase.home.GetTrashFilesUseCase
@@ -19,7 +20,6 @@ import com.sallak.app.domain.usecase.home.ProfileUseCase
 import com.sallak.app.domain.usecase.home.RenameAlbumUseCase
 import com.sallak.app.domain.usecase.home.RenameSectionUseCase
 import com.sallak.app.domain.usecase.home.RestoreFilesUseCase
-import com.sallak.app.domain.usecase.home.UploadFileUseCase
 import io.github.vinceglb.filekit.PlatformFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +38,7 @@ class HomeViewModel(
     private val allSectionsAlbumsUseCase: AllSectionsAlbumsUseCase,
     private val getLibraryUseCase: GetLibraryUseCase,
     private val getFilesUseCase: GetFilesUseCase,
-    private val uploadFileUseCase: UploadFileUseCase,
+    private val enqueueBackgroundUploadUseCase: EnqueueBackgroundUploadUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val getTrashFilesUseCase: GetTrashFilesUseCase,
     private val deleteFilesUseCase: DeleteFilesUseCase,
@@ -508,54 +508,43 @@ class HomeViewModel(
 //        )
     }
 
-    fun uploadFile(files: List<PlatformFile>) {
+    fun enqueueUpload(files: List<PlatformFile>) {
+        if (files.isEmpty()) return
+
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
-                    isUploading = true, uploadProgress = 0f,   // optional now
-                    uploadedBytes = 0L, totalBytes = 0L
+                    isUploading = true,
+                    uploadProgress = 0f,
+                    uploadedBytes = 0L,
+                    totalBytes = 0L,
+                    backgroundUploadMessage = null
                 )
             }
 
-            val result = uploadFileUseCase(
+            val result = enqueueBackgroundUploadUseCase(
                 albumId = _uiState.value.selectedAlbumId,
                 files = files,
             )
 
-            _uiState.update {
-                it.copy(isUploading = false)
-            }
-
-            result.onSuccess { batch ->
-                val uploadedFiles = batch.items.map { it.file }
-
+            result.onSuccess { uploads ->
                 _uiState.update {
                     it.copy(
-                        isLoading = false,
+                        isUploading = false,
                         error = null,
                         imageBitmap = null,
-                        libraryFilesList = it.libraryFilesList.prependWithoutDuplicates(
-                            uploadedFiles
-                        ),
-                        filesList = it.filesList.prependWithoutDuplicates(uploadedFiles),
-                        recentFiles = it.recentFiles.prependWithoutDuplicates(uploadedFiles)
+                        backgroundUploadCount = it.backgroundUploadCount + uploads.size,
+                        backgroundUploadMessage = "${uploads.size} upload(s) queued"
                     )
                 }
-
             }.onFailure { error ->
                 _uiState.update {
                     it.copy(
-                        error = error.message, imageBitmap = null
+                        isUploading = false, error = error.message, imageBitmap = null
                     )
                 }
             }
         }
-    }
-
-    private fun List<FileModel>.prependWithoutDuplicates(files: List<FileModel>): List<FileModel> {
-        if (files.isEmpty()) return this
-        val uploadedIds = files.mapTo(mutableSetOf()) { it.id }
-        return files + filterNot { it.id in uploadedIds }
     }
 
     // =========================

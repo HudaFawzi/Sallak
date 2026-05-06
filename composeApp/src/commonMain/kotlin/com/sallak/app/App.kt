@@ -4,7 +4,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
@@ -14,7 +18,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.sallak.app.ui.screens.drawer.allowSender.AllowedSenderScreen
 import com.sallak.app.ui.screens.auth.AuthEntryScreen
 import com.sallak.app.ui.screens.auth.login.AppViewModel
 import com.sallak.app.ui.screens.auth.login.LoginScreen
@@ -23,10 +26,11 @@ import com.sallak.app.ui.screens.auth.register.EnterPhoneScreen
 import com.sallak.app.ui.screens.auth.register.OtpScreen
 import com.sallak.app.ui.screens.auth.register.RegisterScreen
 import com.sallak.app.ui.screens.auth.register.RegisterViewModel
+import com.sallak.app.ui.screens.bottomBarScreens.LibraryScreen
+import com.sallak.app.ui.screens.drawer.allowSender.AllowedSenderScreen
 import com.sallak.app.ui.screens.drawer.uploadSettings.AutoUploadDownloadScreen
 import com.sallak.app.ui.screens.home.HomeScreen
 import com.sallak.app.ui.screens.home.HomeViewModel
-import com.sallak.app.ui.screens.bottomBarScreens.LibraryScreen
 import com.sallak.app.ui.screens.imagePreview.ImagePreviewScreen
 import com.sallak.app.ui.theme.SallakTheme
 import com.sallak.app.utils.LocalAppLocale
@@ -157,12 +161,11 @@ fun App() {
     fun pickAndUploadFiles() {
         scope.launch {
             val files = FileKit.openFilePicker(
-                type = FileKitType.ImageAndVideo,
-                mode = FileKitMode.Multiple()
+                type = FileKitType.ImageAndVideo, mode = FileKitMode.Multiple()
             )
 
             if (!files.isNullOrEmpty()) {
-                viewModel.uploadFile(files)
+                viewModel.enqueueUpload(files)
             }
         }
     }

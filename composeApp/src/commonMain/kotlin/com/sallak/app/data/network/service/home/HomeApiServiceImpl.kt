@@ -5,13 +5,12 @@ import com.sallak.app.data.network.dto.ApiResponse
 import com.sallak.app.data.network.dto.drawer.AutoTransferSettingsResponseDto
 import com.sallak.app.data.network.dto.drawer.UpdateAutoTransferSettingsRequestDto
 import com.sallak.app.data.network.dto.home.AlbumOptionsResponseDto
-import com.sallak.app.data.network.dto.home.CreateAlbumRequestDto
-import com.sallak.app.data.network.dto.home.CreateSectionRequestDto
-import com.sallak.app.data.network.dto.unwrapNullableOrThrow
 import com.sallak.app.data.network.dto.home.AlbumSectionResponseDto
 import com.sallak.app.data.network.dto.home.AllowSenderRequestDto
 import com.sallak.app.data.network.dto.home.AllowedSendersResponseDto
 import com.sallak.app.data.network.dto.home.BatchFileResponseDto
+import com.sallak.app.data.network.dto.home.CreateAlbumRequestDto
+import com.sallak.app.data.network.dto.home.CreateSectionRequestDto
 import com.sallak.app.data.network.dto.home.DeleteAllowedSenderResponseDto
 import com.sallak.app.data.network.dto.home.DeleteFilesDataDto
 import com.sallak.app.data.network.dto.home.DeleteFilesRequestDto
@@ -26,6 +25,7 @@ import com.sallak.app.data.network.dto.home.RestoreFilesRequestDto
 import com.sallak.app.data.network.dto.home.RestoreFilesResponseDto
 import com.sallak.app.data.network.dto.home.SectionsAlbumsListDto
 import com.sallak.app.data.network.dto.home.ShareRequestDto
+import com.sallak.app.data.network.dto.unwrapNullableOrThrow
 import com.sallak.app.data.network.dto.unwrapOrThrow
 import io.github.vinceglb.filekit.PlatformFile
 import io.github.vinceglb.filekit.mimeType
@@ -142,7 +142,7 @@ internal class HomeApiServiceImpl(private val httpClient: HttpClient) : HomeApiS
                 }
             })
 
-        return httpClient.post("api/files/upload/direct/batch") {
+        return httpClient.post(NetworkConfig.UPLOAD_PATH) {
             timeout {
                 requestTimeoutMillis = NetworkConfig.UPLOAD_REQUEST_TIMEOUT_MS
                 socketTimeoutMillis = NetworkConfig.UPLOAD_SOCKET_TIMEOUT_MS
@@ -260,7 +260,5 @@ internal class HomeApiServiceImpl(private val httpClient: HttpClient) : HomeApiS
         }.body<ApiResponse<Unit>>().unwrapOrThrow()
     }
 
-    private fun String.toMultipartFileName(): String =
-        replace("\\", "\\\\")
-            .replace("\"", "\\\"")
+    private fun String.toMultipartFileName(): String = replace("\\", "\\\\").replace("\"", "\\\"")
 }

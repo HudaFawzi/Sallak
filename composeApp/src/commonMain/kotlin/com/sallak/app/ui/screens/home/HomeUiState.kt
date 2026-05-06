@@ -36,6 +36,8 @@ data class HomeUiState(
     val uploadProgress: Float = 0f,
     val uploadedBytes: Long = 0L,
     val totalBytes: Long = 0L,
+    val backgroundUploadCount: Int = 0,
+    val backgroundUploadMessage: String? = null,
 
     // library fields & grid.
     val libraryFilesList: List<FileModel> = emptyList(),
@@ -96,10 +98,8 @@ data class HomeUiState(
         }
 
     val totalStorageLabel: String
-        get() = if (totalStorageGb >= 1024)
-            "${(totalStorageGb / 1024).toInt()} TB"
-        else
-            "${totalStorageGb.toInt()} GB"
+        get() = if (totalStorageGb >= 1024) "${(totalStorageGb / 1024).toInt()} TB"
+        else "${totalStorageGb.toInt()} GB"
 }
 
 enum class HomeTab {
@@ -131,35 +131,24 @@ sealed class DialogState {
 
     // Menu
     data class Menu(
-        val id: String,
-        val name: String,
-        val isAlbum: Boolean
+        val id: String, val name: String, val isAlbum: Boolean
     ) : DialogState()
 
     // Rename
     data class Rename(
-        val id: String,
-        val name: String,
-        val isAlbum: Boolean
+        val id: String, val name: String, val isAlbum: Boolean
     ) : DialogState()
 
     // Delete
     data class Delete(
-        val id: String,
-        val isAlbum: Boolean
+        val id: String, val isAlbum: Boolean
     ) : DialogState()
 }
 
 data class SettingItem(
-    val title: String,
-    val option: UploadOption
+    val title: String, val option: UploadOption
 )
 
 fun List<SectionModel>.findAlbumName(albumId: String): String {
-    return this
-        .asSequence()
-        .flatMap { it.albums }
-        .firstOrNull { it.id == albumId }
-        ?.name
-        .orEmpty()
+    return this.asSequence().flatMap { it.albums }.firstOrNull { it.id == albumId }?.name.orEmpty()
 }

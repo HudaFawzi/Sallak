@@ -147,7 +147,7 @@ fun HomeScreen(
                     type = FileKitType.ImageAndVideo, mode = FileKitMode.Multiple()
                 )
                 if (!files.isNullOrEmpty()) {
-                    viewModel.uploadFile(files = files)
+                    viewModel.enqueueUpload(files = files)
                 }
             }
         },
