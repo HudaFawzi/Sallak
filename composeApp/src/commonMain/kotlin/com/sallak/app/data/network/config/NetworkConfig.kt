@@ -1,0 +1,8 @@
+package com.sallak.app.data.network.config
+
+internal object NetworkConfig {
+    const val BASE_URL = "https://sallakapis.com/"
+    const val CONNECT_TIMEOUT_MS = 30_000L
+    const val REQUEST_TIMEOUT_MS = 30_000L
+    const val SOCKET_TIMEOUT_MS = 30_000L
+}

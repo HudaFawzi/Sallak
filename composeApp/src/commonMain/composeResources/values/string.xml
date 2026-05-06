@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">Sallak</string>
+    <string name="login">Login</string>
+    <string name="logout">Logout</string>
+    <string name="register">Register</string>
+    <string name="all_rights_reserved">All rights reserved 2026</string>
+    <string name="safe_login">Safe Login</string>
+    <string name="new_account">New Account</string>
+    <string name="enter_your_name">Enter your name,,,</string>
+    <string name="full_name">Full Name</string>
+    <string name="national_id">National id</string>
+    <string name="mobile_no">Mobile No.</string>
+    <string name="password">Password</string>
+    <string name="forgot_your_access">Forget your access?</string>
+    <string name="find_your_country">Find your country…</string>
+    <string name="next">Next</string>
+    <string name="enter_your_phone_number">Enter your phone number</string>
+    <string name="enter_otp_received_s">Enter OTP received via %s</string>
+    <string name="confirm_password">Confirm Password</string>
+    <string name="library">Library</string>
+    <string name="albums">Albums</string>
+    <string name="files">Files</string>
+    <string name="hidden">Hidden</string>
+    <string name="my_albums">My Albums</string>
+    <string name="my_files">My Files</string>
+    <string name="add_album">Add Album</string>
+    <string name="add_section">Add Section</string>
+    <string name="submit">Submit</string>
+
+    <!-- Validation error messages -->
+    <string name="error_national_id_required">National ID is required</string>
+    <string name="error_national_id_invalid">National ID must be 7–12 numeric digits</string>
+    <string name="error_mobile_required">Mobile number is required</string>
+    <string name="error_mobile_invalid">Enter a valid mobile number (7–12 digits)</string>
+    <string name="error_password_required">Password is required</string>
+    <string name="error_password_weak">Password must be at least 8 characters with uppercase, lowercase, number, and special character</string>
+    <string name="error_confirm_password_required">Please confirm your password</string>
+    <string name="error_passwords_not_match">Passwords do not match</string>
+    <string name="error_name_required">Full name is required</string>
+    <string name="error_name_too_short">Name must be at least 2 characters</string>
+</resources>

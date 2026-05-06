@@ -1,0 +1,41 @@
+<resources>
+    <string name="app_name">سلاك</string>
+    <string name="login">تسجيل الدخول</string>
+    <string name="logout">تسجيل خروج</string>
+    <string name="register">التسجيل</string>
+    <string name="all_rights_reserved">جميع الحقوق محفوظة لخدمات سلَّاكـ السحابية 2026</string>
+    <string name="safe_login">تسجيل دخول آمن</string>
+    <string name="new_account">حساب جديد</string>
+    <string name="enter_your_name">أدخل إسمك,,,</string>
+    <string name="full_name">الاسم الكامل</string>
+    <string name="national_id">الرقم الوطني</string>
+    <string name="mobile_no">رقم الهاتف</string>
+    <string name="password">كلمة السر</string>
+    <string name="forgot_your_access">هل نسيت صلاحية الوصول؟</string>
+    <string name="find_your_country">إبحث عن الدولة…</string>
+    <string name="next">التالي</string>
+    <string name="enter_your_phone_number">أدخل رقم الهاتف</string>
+    <string name="enter_otp_received_s">أدخل رمز التحقق المرسل عبر %s</string>
+    <string name="confirm_password">تأكيد كلمة المرور</string>
+    <string name="library">المعرض</string>
+    <string name="albums">الألبومات</string>
+    <string name="files">الملفات</string>
+    <string name="hidden">مخفي</string>
+    <string name="my_albums">ألبوماتي</string>
+    <string name="my_files">ملفاتي</string>
+    <string name="add_album">إضافة ألبوم</string>
+    <string name="add_section">إضافة قسم</string>
+    <string name="submit">تأكيد</string>
+
+    <!-- رسائل أخطاء التحقق -->
+    <string name="error_national_id_required">الرقم الوطني مطلوب</string>
+    <string name="error_national_id_invalid">يجب أن يتكون الرقم الوطني من 7 إلى 12 رقمًا</string>
+    <string name="error_mobile_required">رقم الهاتف مطلوب</string>
+    <string name="error_mobile_invalid">أدخل رقم هاتف صحيح (7 إلى 12 رقمًا)</string>
+    <string name="error_password_required">كلمة المرور مطلوبة</string>
+    <string name="error_password_weak">يجب أن تكون كلمة المرور 8 أحرف على الأقل وتحتوي على أحرف كبيرة وصغيرة وأرقام ورمز خاص</string>
+    <string name="error_confirm_password_required">يرجى تأكيد كلمة المرور</string>
+    <string name="error_passwords_not_match">كلمتا المرور غير متطابقتين</string>
+    <string name="error_name_required">الاسم الكامل مطلوب</string>
+    <string name="error_name_too_short">يجب أن يحتوي الاسم على حرفين على الأقل</string>
+</resources>
